@@ -5,8 +5,9 @@ This section explains **what Forge is investigating before committing to more ar
 ## Read in this order
 
 1. [Framework landscape](framework-landscape.md) — comparators, research questions, preliminary findings, evidence rules, and remaining gaps.
-2. [Architecture direction review](architecture-direction-review.md) — how framework observations inform the proposed handler API, application styles, dependency ownership, and scaffold direction.
-3. [ADR-0002: Handler API and application styles](../architecture/adr/0002-handler-api-and-application-styles.md) — the proposed decision, alternatives, risks, and verification plan.
+2. [Buffalo framework analysis](buffalo-analysis.md) — integrated application workflow, conventions, controllers/actions, generators, and Forge implications.
+3. [Architecture direction review](architecture-direction-review.md) — how framework observations inform the proposed handler API, application styles, dependency ownership, and scaffold direction.
+4. [ADR-0002: Handler API and application styles](../architecture/adr/0002-handler-api-and-application-styles.md) — the proposed decision, alternatives, risks, and verification plan.
 
 ## Current research questions
 
