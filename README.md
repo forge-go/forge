@@ -3,51 +3,71 @@
 **The Go Application Framework**  
 *Build less boilerplate. Ship better Go applications.*
 
-Forge is an early-stage, Go-first application framework exploring a Rails-inspired developer experience while preserving Go's explicitness, static typing, performance, and standard-library compatibility.
+Forge is an early-stage, Go-first application framework exploring a more cohesive application-development experience inspired by Rails conventions—while preserving Go's explicitness, static typing, composability, and standard-library compatibility.
 
-> **Project status:** Architecture and research phase. APIs are not stable and the framework is not ready for production use.
+> **Status:** Product, research, and architecture validation. Forge is not yet implemented and is not ready for production use. Proposed capabilities and diagrams are clearly marked as such.
 
-## Project direction
+## Start here
 
-Forge aims to provide a coherent way to build API-first Go applications through conventions, generators, explicit dependency wiring, and production-conscious defaults. It is not intended to recreate Rails internals or replace Go's standard HTTP stack.
+New to Forge? Follow this short path:
 
-## Current architecture principles
+1. **[What is Forge?](docs/vision/project-vision.md)** — the problem, intended users, product direction, MVP, and non-goals.
+2. **[Design principles](docs/vision/design-principles.md)** — the constraints that guide every technical choice.
+3. **[Architecture overview](docs/architecture/overview.md)** — system boundaries, proposed components, request flows, and open questions.
+4. **[Core architecture decision (ADR-0001)](docs/architecture/adr/0001-core-architecture.md)** — the decisions accepted so far and what remains undecided.
+5. **[Research](docs/research/README.md)** — evidence behind the design, comparators, and unresolved hypotheses.
+6. **[Development roadmap](docs/roadmap/README.md)** — what is being worked on now and what comes next.
 
-- Integrate with `net/http`.
-- Generate explicit, inspectable controller registration; no runtime package scanning.
+For the complete documentation map, see **[Documentation guide](docs/README.md)**.
+
+## What Forge is exploring
+
+Forge aims to provide a coherent path for building API-first Go applications through:
+
+- Predictable project and application conventions.
+- Explicit application composition and dependency ownership.
+- Standard-library-compatible HTTP integration.
+- Inspectable route and controller registration.
+- Safe, deterministic code generation.
+- Production-conscious lifecycle and testing practices.
+
+These are product directions to validate—not claims that the features already exist.
+
+## Current architectural baseline
+
+- Build on Go's `net/http` interfaces rather than casually replacing them.
+- Prefer explicit, generated registration over runtime package scanning.
 - Provide sensible defaults with explicit dependency overrides.
-- Support resource conventions and explicit routes with deterministic conflict handling.
-- Keep infrastructure replaceable and lifecycle ownership clear.
-- Make generated code deterministic and safe to regenerate.
+- Combine resource conventions with explicit routes and deterministic conflict handling.
+- Keep infrastructure replaceable and resource ownership visible.
+- Generate ordinary, reviewable Go code; never silently overwrite user-owned files.
 
-## Documentation
+See [ADR-0001](docs/architecture/adr/0001-core-architecture.md) for the accepted decisions and their consequences.
 
-- [Project vision](docs/vision/project-vision.md)
-- [Go-first design principles](docs/vision/design-principles.md)
-- [Architecture overview](docs/architecture/overview.md)
-- [ADR-0001: Core architecture](docs/architecture/adr/0001-core-architecture.md)
-- [Framework landscape research](docs/research/framework-landscape.md)
-- [Development roadmap](docs/roadmap/development-roadmap.md)
-- [30-week delivery plan](docs/roadmap/delivery-plan.md)
+## Development status
 
-## Roadmap
+Forge is following a research-led, 30-week plan. The active first milestone is **M0 — Product & Architecture**.
 
-The project is organized into milestones:
+- [Milestones and delivery sequence](docs/roadmap/development-roadmap.md)
+- [Detailed 30-week delivery plan](docs/roadmap/delivery-plan.md)
+- [GitHub issues and work tracking](https://github.com/forge-go/forge/issues)
 
-1. **M0 — Product & Architecture:** scope, research, principles, package boundaries, engineering standards.
-2. **M1 — HTTP Foundation:** application composition, server lifecycle, routing, middleware, context, testing.
-3. **M2 — MVC & Application Conventions:** controllers, services, resource routes, errors, JSON, validation.
-4. **M3 — Persistence:** research-led adapter boundaries, first persistence adapter, and migrations.
-5. **M4 — CLI & Code Generation:** project scaffolding and safe generators.
-6. **M5 — Production Capabilities:** configuration, health/readiness, and selected observability integrations. Authentication frameworks, jobs, caching, and messaging are deferred unless validated by concrete use cases.
-7. **M6 — Release Engineering:** docs, examples, compatibility, quality gates, release.
-
-See the [detailed roadmap](docs/roadmap/development-roadmap.md), [30-week delivery plan](docs/roadmap/delivery-plan.md), and [GitHub issues](https://github.com/forge-go/forge/issues).
-
-## Important
-
-Forge is experimental. Expect architecture and APIs to evolve as research and prototypes validate the design. Decisions that affect public architecture are recorded as ADRs.
+Implementation begins only after the relevant research and architecture decisions are reviewed. The roadmap is a plan, not a promise that future capabilities already exist.
 
 ## Contributing
 
-Contribution guidance is being established during M0. Before proposing a substantial implementation, please review the vision, design principles, and relevant ADRs.
+Before proposing a design or implementation:
+
+1. Read the [project vision](docs/vision/project-vision.md).
+2. Check the [design principles](docs/vision/design-principles.md).
+3. Review the relevant [architecture decisions](docs/architecture/README.md).
+4. Check open [research and issues](docs/research/README.md).
+5. Follow the [documentation and design-communication standard](docs/architecture/documentation-standard.md).
+
+Architecture changes should be discussed and recorded in an ADR before implementation is treated as the new direction.
+
+## Project links
+
+- [GitHub repository](https://github.com/forge-go/forge)
+- [Issues](https://github.com/forge-go/forge/issues)
+- [Documentation guide](docs/README.md)
