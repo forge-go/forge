@@ -154,3 +154,31 @@ At the end of each milestone:
 5. Recalculate later milestone dates if capacity or scope changed.
 
 Never close a milestone solely because its calendar window ended.
+
+
+## GitHub work-package index
+
+Milestone tracking issues:
+- [M0 Product & Architecture](https://github.com/forge-go/forge/issues/72)
+- [M1 HTTP Foundation](https://github.com/forge-go/forge/issues/73)
+- [M2 MVC & Conventions](https://github.com/forge-go/forge/issues/17)
+- [M3 Persistence](https://github.com/forge-go/forge/issues/18)
+- [M4 CLI & Code Generation](https://github.com/forge-go/forge/issues/19)
+- [M5 Production Capabilities](https://github.com/forge-go/forge/issues/20)
+- [M6 Release Engineering](https://github.com/forge-go/forge/issues/21)
+
+### M0 and M1 existing work packages
+
+M0: [#1](https://github.com/forge-go/forge/issues/1), [#2](https://github.com/forge-go/forge/issues/2), [#3](https://github.com/forge-go/forge/issues/3), [#4](https://github.com/forge-go/forge/issues/4), [#5](https://github.com/forge-go/forge/issues/5), [#6](https://github.com/forge-go/forge/issues/6), [#7](https://github.com/forge-go/forge/issues/7).
+
+M1: [#8](https://github.com/forge-go/forge/issues/8), [#9](https://github.com/forge-go/forge/issues/9), [#10](https://github.com/forge-go/forge/issues/10), [#11](https://github.com/forge-go/forge/issues/11), [#12](https://github.com/forge-go/forge/issues/12), [#13](https://github.com/forge-go/forge/issues/13), [#14](https://github.com/forge-go/forge/issues/14), [#15](https://github.com/forge-go/forge/issues/15).
+
+### M2–M6 decomposed tickets
+
+- M2: [#42](https://github.com/forge-go/forge/issues/42)–[#47](https://github.com/forge-go/forge/issues/47).
+- M3: [#48](https://github.com/forge-go/forge/issues/48)–[#53](https://github.com/forge-go/forge/issues/53).
+- M4: [#54](https://github.com/forge-go/forge/issues/54)–[#59](https://github.com/forge-go/forge/issues/59).
+- M5: [#60](https://github.com/forge-go/forge/issues/60)–[#65](https://github.com/forge-go/forge/issues/65).
+- M6: [#66](https://github.com/forge-go/forge/issues/66)–[#71](https://github.com/forge-go/forge/issues/71).
+
+Each child ticket carries its own work type, effort estimate, target window, acceptance criteria, and dependencies. Parent milestone issues link to their child tickets and own the exit criteria.
