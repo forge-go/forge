@@ -182,3 +182,21 @@ M1: [#8](https://github.com/forge-go/forge/issues/8), [#9](https://github.com/fo
 - M6: [#66](https://github.com/forge-go/forge/issues/66)–[#71](https://github.com/forge-go/forge/issues/71).
 
 Each child ticket carries its own work type, effort estimate, target window, acceptance criteria, and dependencies. Parent milestone issues link to their child tickets and own the exit criteria.
+
+
+## Documentation quality gate
+
+All substantial architecture and feature documentation must follow the [Forge Documentation and Design-Communication Standard](../architecture/documentation-standard.md). Documentation is part of the milestone deliverable, not cleanup deferred until release.
+
+For each design or cross-layer feature, include the relevant system context and component views, plus sequence, flow, state, data-flow, deployment, or end-to-end diagrams as appropriate. Explain the diagrams in prose, document important failure paths and trade-offs, identify verification/tests, and conclude with accepted decisions, open questions, and next actions. Use Mermaid in Markdown so diagrams remain reviewable alongside source changes.
+
+At minimum:
+- M0 architecture outputs explain system boundaries, candidate components, dependency direction, and unresolved decisions.
+- M1 documents request routing, middleware ordering, context/error propagation, and startup/shutdown sequences.
+- M2 documents an end-to-end resource request from HTTP entry through controller/use case and back, including validation and error paths.
+- M3 documents adapter boundaries, data/transaction flows, migration lifecycle, and persistence failure behavior.
+- M4 documents CLI command flows, generated-file ownership, regeneration, conflict/overwrite decisions, and recovery.
+- M5 documents configuration precedence, health/readiness behavior, operational topology, and shutdown/diagnostic flows.
+- M6 documents CI/release flow, supported-version matrix, installation, and end-to-end verification.
+
+A milestone's documentation acceptance criteria are not met if diagrams are missing where they are necessary to understand the design, if diagrams contradict the text/ADR, or if conclusions and unresolved questions are absent.
