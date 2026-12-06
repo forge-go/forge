@@ -93,7 +93,8 @@ Official documentation and package references accessed 2026-12-07. Version conte
 |---|---|
 | Buffalo documentation | https://gobuffalo.io/documentation/ |
 | Buffalo directory structure | https://gobuffalo.io/documentation/getting_started/directory-structure/ |
-| Beego documentation | https://beego.wiki/ |
+| Beego official repository and feature overview | https://github.com/beego/beego |
+| Beego routing and AutoRouter behavior | https://github.com/beego/beedoc/blob/master/en-US/mvc/controller/router.md |
 | Gin routing | https://gin-gonic.com/en/docs/routing/ |
 | Gin middleware | https://gin-gonic.com/en/docs/middleware/ |
 | Gin request context/cancellation | https://gin-gonic.com/en/docs/server-config/context/ |
