@@ -63,13 +63,14 @@ flowchart TB
     NetHTTP --> App
     App --> Router
     Router --> Middleware
-    Middleware --> Dispatch{"Handler kind"}
-    Dispatch --> Functional
-    Dispatch --> Controllers
-    Dispatch --> StandardHandler
-    Functional --> Context
-    Controllers --> Context
-    Context --> ErrorBoundary
+    Middleware --> Adapter
+    Adapter --> Dispatch{"Handler kind"}
+    Dispatch -->|native Forge handler| ErrorBoundary
+    ErrorBoundary --> Functional
+    ErrorBoundary --> Controllers
+    Dispatch -->|standard Go handler| StandardHandler
+    Context -->|request-scoped input| Functional
+    Context -->|request-scoped input| Controllers
     StandardHandler --> NetHTTP
     Functional --> UseCases
     Controllers --> UseCases
