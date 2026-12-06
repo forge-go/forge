@@ -2,17 +2,20 @@
 
 This section explains **what Forge is investigating before committing to more architecture or implementation**.
 
-## Start with the research plan
+## Read in this order
 
-1. [Framework landscape](framework-landscape.md) — comparators, research questions, evidence rules, initial hypotheses, and decision gate.
+1. [Framework landscape](framework-landscape.md) — comparators, research questions, preliminary findings, evidence rules, and remaining gaps.
+2. [Architecture direction review](architecture-direction-review.md) — how framework observations inform the proposed handler API, application styles, dependency ownership, and scaffold direction.
+3. [ADR-0002: Handler API and application styles](../architecture/adr/0002-handler-api-and-application-styles.md) — the proposed decision, alternatives, risks, and verification plan.
 
 ## Current research questions
 
 - What does Rails teach us about conventions and integrated developer experience?
 - What do Buffalo and Beego already provide as integrated Go application frameworks?
-- Where do Gin, Echo, Fiber, and `net/http` differ in routing, middleware, and compatibility?
+- Where do Gin, Echo, Fiber, and `net/http` differ in routing, middleware, handler ergonomics, and compatibility?
 - What are the maintenance, release, compatibility, and community signals for each project?
 - Which developer problems remain after using these existing tools?
+- Can Forge support a convenient native handler API and standard HTTP handlers without compromising net/http semantics?
 
 ## Evidence rules
 
@@ -25,4 +28,4 @@ Initial differentiation ideas are hypotheses until the comparison and user valid
 - [Issue #2 — Rails architecture and conventions research](https://github.com/forge-go/forge/issues/2)
 - [Issue #3 — Buffalo and Go framework comparison](https://github.com/forge-go/forge/issues/3)
 
-**After research:** findings should update the design principles, relevant ADRs, and architecture documents where warranted.
+**After research:** findings should update design principles, relevant ADRs, architecture diagrams, and implementation tickets where warranted. Issue #3 remains open until its full acceptance criteria—including maintenance review—are satisfied.
