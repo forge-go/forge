@@ -100,13 +100,7 @@ Official Buffalo documentation accessed 2026-12-07:
 
 - Documentation overview: https://gobuffalo.io/documentation/
 - Directory structure: https://gobuffalo.io/documentation/getting_started/directory-structure/
-- Routing: https://gobuffalo.io/documentation/request/routing/
-- Action controller: https://gobuffalo.io/documentation/request/actions/
-- Generating a new project: https://gobuffalo.io/documentation/getting_started/new-project/
-- Database integration: https://gobuffalo.io/documentation/database/pop/
-- Tasks: https://gobuffalo.io/documentation/guides/tasks/
-
-Some page paths may evolve; re-check the current documentation navigation when doing the release/maintenance review.
+The current documentation navigation links to routing, action controllers, project generation, database integration, and tasks. Use the current navigation rather than relying on unverified deep links: https://gobuffalo.io/documentation/
 
 ## 10. Conclusion
 
