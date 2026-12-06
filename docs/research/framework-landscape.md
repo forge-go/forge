@@ -12,7 +12,7 @@ Determine what Forge can credibly improve compared with existing Go frameworks a
 | Project | What it helps us examine | Current evidence status |
 |---|---|---|
 | Buffalo | Integrated Rails-like workflow, generators, MVC conventions, persistence and full-stack tooling | Initial feature/structure review; deeper maintenance and trade-off review pending |
-| Beego | Full-stack conventions, MVC, routing modes, modular components and tooling | Initial conceptual review; source/version and maintenance verification pending |
+| Beego | Full-stack conventions, MVC, routing modes, modular components and tooling | v2.3.10 router/controller/filter source reviewed; CLI, broader modules, and complete maintenance review pending |
 | Gin | HTTP routing, middleware, context ergonomics, ecosystem and performance claims | Official routing/middleware docs reviewed; full comparison pending |
 | Echo | HTTP handler/context ergonomics, middleware, errors and standard HTTP integration | Context/middleware docs reviewed; full runtime and version review pending |
 | Fiber | Express-inspired API, fasthttp runtime, adapters and compatibility trade-offs | v3 adaptor/runtime docs reviewed; maintenance and benchmark review pending |
@@ -28,6 +28,55 @@ Buffalo and Beego demonstrate that Go frameworks can provide more than routing: 
 - Beego offers a broader full-stack MVC and modular framework approach. Its automatic routing is a useful example of convenience that can involve discovery/reflection trade-offs.
 
 **Forge implication:** adopt predictable conventions and useful scaffolding, but keep generated output inspectable and optional capabilities modular. Do not infer that Forge has a unique market position from this comparison alone.
+
+### Beego: source-level routing, controller lifecycle, and filters
+
+**Evidence baseline:** Beego v2.3.10 source, pinned to the `v2.3.10` tag and reviewed 2026-12-07. The observations below are from `server/web/router.go` and `server/web/tree.go`, not inferred solely from overview documentation.
+
+**Routing modes verified in source**
+
+- **Explicit function routes:** methods such as `Get`, `Post`, and `AddMethod` register a Beego `HandleFunc` against a path.
+- **Explicit controller routes:** `Add(pattern, controller, options...)` registers a controller type and optional method mappings. When no method mapping is supplied, the route is inserted into each supported HTTP-method router; the request method is then used to select the controller action.
+- **Automatic controller routes:** `AddAuto` / `AddAutoPrefix` enumerate exported methods on a controller type using reflection, excluding methods inherited from the base `Controller` set. The generated URL shape is based on controller and method names.
+- **Standard HTTP handlers:** the router has a handler route type holding an `http.Handler`, and dispatch calls its `ServeHTTP` method directly. This confirms that standard handler interoperability is present in Beego's router; it is not unique to Forge.
+
+**Controller construction and lifecycle verified in source**
+
+- Explicit controller registration stores the controller type and a prototype value.
+- At request dispatch, Beego allocates a new controller value with reflection, checks that it implements `ControllerInterface`, and copies settable fields from the registered prototype into the request's controller instance.
+- The request lifecycle invokes `Init`, `Prepare`, XSRF-related hooks when configured, `URLMapping`, the selected action, optional rendering, and `Finish`.
+- This is not constructor-based dependency injection. The source path shown constructs via `reflect.New` and copies fields; it does not call an application-provided constructor. Field copying is shallow, so pointer-valued dependencies remain shared references.
+
+**Router matching verified in source**
+
+- The controller registry maintains a router tree per HTTP method.
+- The tree separates fixed path segments, wildcard segments, and terminal leaves.
+- Matching checks fixed segments before falling back to wildcard matching.
+- Registration prepends leaf entries, and matching returns the first matching leaf encountered. The inspected implementation does not expose an explicit duplicate-route conflict error at the `AddRouter` insertion point. Exact duplicate/overlap behavior therefore needs dedicated tests before making stronger precedence claims.
+
+**Filters and middleware verified in source**
+
+- Beego defines five filter positions: `BeforeStatic`, `BeforeRouter`, `BeforeExec`, `AfterExec`, and `FinishRouter`.
+- Filters are registered by path pattern and position. A filter can short-circuit the remaining processing by reporting that it has handled the request.
+- `FilterChain` has onion-style composition: each chain receives `next`, and the returned filter must call `next(ctx)` to continue. The framework builds this chain during router initialization.
+- This is richer than a single undifferentiated middleware list. It also means lifecycle stage and short-circuit semantics must be documented and tested.
+
+**HTTP runtime and request context**
+
+- `ControllerRegister` implements `http.Handler` through `ServeHTTP`.
+- Each request obtains a Beego context from a `sync.Pool`, resets it with the current writer and request, and returns it to the pool after dispatch.
+- Request-scoped context reuse is an implementation detail with a strict lifecycle: callers must not retain the pooled context after request completion. Forge should avoid exposing pooled request objects in a way that invites retention.
+
+**Interpretation for Forge**
+
+1. Keep explicit routes as the default. Beego itself demonstrates that explicit registration and reflection-based auto routes can coexist; Forge can offer convention-based generators without runtime method discovery.
+2. Do not treat standard `http.Handler` support as a differentiator by itself. Forge's value, if any, must be in the quality of the shared route/middleware contract and its native returned-error API.
+3. Prefer application-owned constructor wiring over reflection allocation plus prototype-field copying. Beego's lifecycle is convenient and mature, but its controller instantiation mechanism is materially different from Forge's accepted explicit dependency-ownership principle.
+4. Define route conflict behavior as a first-class contract: duplicate exact routes, static-versus-parameter overlaps, method-specific overlaps, and registration order must have deterministic outcomes and tests.
+5. If Forge supports middleware groups/stages, specify the order, short-circuit behavior, and whether post-handler work runs after errors or panics. Beego's five filter positions and onion chain show why the contract needs precision.
+6. Never let a pooled request context escape its request lifetime. This is a useful warning for any future Forge context implementation.
+
+These findings do not establish that Beego is unsafe or unsuitable. They identify implementation trade-offs and specific tests Forge should require.
 
 ### HTTP-focused frameworks
 
@@ -77,7 +126,7 @@ See [ADR-0002: Handler API and application styles](../architecture/adr/0002-hand
 
 ## What remains incomplete
 
-- Complete the Buffalo and Beego feature/architecture reviews.
+- Complete the Buffalo review; Beego router/controller/filter source review is now recorded, while CLI, modules, and broader feature coverage remain.
 - Verify exact current versions and release/maintenance signals for every comparator.
 - Review Gin, Echo, and Fiber routing conflict behavior and middleware composition in comparable detail.
 - Inspect standard-handler interoperability and ResponseWriter behavior for the proposed dual-handler design.
@@ -93,7 +142,7 @@ Official documentation and package references accessed 2026-12-07. Version conte
 |---|---|
 | Buffalo documentation | https://gobuffalo.io/documentation/ |
 | Buffalo directory structure | https://gobuffalo.io/documentation/getting_started/directory-structure/ |
-| Beego official repository and feature overview | https://github.com/beego/beego |
+| Beego official repository and feature overview | https://github.com/beego/beego |\n| Beego v2.3.10 router/controller/filter implementation | https://github.com/beego/beego/blob/v2.3.10/server/web/router.go |\n| Beego v2.3.10 route-tree implementation | https://github.com/beego/beego/blob/v2.3.10/server/web/tree.go |\n| Beego v2.3.10 API reference | https://pkg.go.dev/github.com/beego/beego/v2@v2.3.10/server/web |\n| Beego release history | https://github.com/beego/beego/releases |\n| Bee CLI repository and releases | https://github.com/beego/bee; https://github.com/beego/bee/releases |
 | Beego routing and AutoRouter behavior | https://github.com/beego/beedoc/blob/master/en-US/mvc/controller/router.md |
 | Gin routing | https://gin-gonic.com/en/docs/routing/ |
 | Gin middleware | https://gin-gonic.com/en/docs/middleware/ |
