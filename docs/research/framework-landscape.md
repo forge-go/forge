@@ -124,6 +124,54 @@ The following decisions reflect the design discussions and are proposed for vali
 
 See [ADR-0002: Handler API and application styles](../architecture/adr/0002-handler-api-and-application-styles.md) for the proposed design, alternatives, risks, and verification requirements.
 
+
+### Bee CLI: project and source-code generation
+
+**Evidence baseline:** Bee CLI source at commit `8cda2268278ea942bd4101f7288c55d07d7ff025`, reviewed 2026-12-07. This is a source snapshot, not a claim that this commit corresponds to the latest release. Bee is a separate repository/tool from the Beego framework; its behavior should be assessed independently.
+
+**Project scaffold (`bee new`)**
+
+- The `new` command defines its scaffold content directly in Go string constants in `cmd/commands/new/new.go` (for example, `appconf`, `maingo`, `router`, `controllers`, `test`, and `indextpl`). It does not load those core scaffold files from an external template directory.
+- The scaffold includes `main.go`, `go.mod` for module mode, `conf/app.conf`, controller/model/router/test directories, static asset directories, and a starter view.
+- The command selects module or GOPATH behavior, computes the output path, and checks whether the application directory already exists. If it exists, it asks for confirmation to overwrite; declining exits.
+- After confirmation, the implementation creates the directory structure and writes known scaffold files. Its shared `utils.WriteToFile` helper uses `os.Create`, which truncates an existing file. The reviewed path does not show a per-file merge or preservation strategy after the directory-level confirmation. It does not show a recursive deletion of all unknown files in the existing directory either; therefore “overwrite” should be understood as rewriting the scaffold's known paths, not as a verified clean-directory replacement.
+- No force/merge option was found in the inspected `new` command implementation.
+
+**Controller, model, view, and migration generators**
+
+- `bee generate` dispatches subcommands such as `controller`, `model`, `view`, `migration`, `scaffold`, `appcode`, `docs`, and `routers` in `cmd/commands/generate/generate.go`.
+- Controller and model templates are embedded as Go string constants in `generate/g_controllers.go` and `generate/g_model.go`. The generated controller template includes a `URLMapping` method and CRUD-shaped action stubs; a different controller template is selected when a matching model file exists. The model generator constructs a model struct from the supplied `-fields` description and emits Beego ORM helper functions.
+- Controller, model, view, and migration file creation paths use `os.OpenFile` with `O_CREATE|O_EXCL`. This is create-only behavior: an existing target file causes generation to fail rather than silently truncating that file. Parent directories may be created as needed.
+- The scaffold command is interactive: it asks separately whether to create the model, controller, views, migration, and whether to run the migration. This is not a single all-or-nothing transaction; partial generation is possible if a later step is declined or fails.
+
+**Database-to-code generation and router generation**
+
+- The `appcode` generator introspects an existing database and can emit models, controllers, and routers at levels 1–3. Its source explicitly prompts before truncating existing generated files; when a target file does not exist it creates it. This is a distinct overwrite policy from the create-only controller/model commands.
+- The `routers` command scans the configured controller directory and writes generated route source to the configured router file. Its help text explicitly says that an existing router file is truncated and replaced with generated router information. This is destructive to hand-maintained content in that target file unless the user preserves it separately.
+- These paths demonstrate that overwrite policy is command-specific; “Bee generator behavior” cannot be summarized as one universal rule.
+
+**Interpretation for Forge**
+
+1. Keep templates reviewable and versioned with the generator implementation. Embedded Go templates are simple to ship and type-adjacent, while external templates can be easier for users to customize; the trade-off needs a Forge-specific decision.
+2. Use a safe default for existing files: fail with a clear path-specific error, or present an explicit preview/confirmation before replacement. Never silently truncate user-authored source.
+3. Separate create-only generation from explicitly destructive regeneration. A future `--force` option should be narrow, documented, and ideally show exactly which files will be replaced.
+4. Make repeated generation predictable. Bee's create-only generators are naturally non-idempotent on a second run because the files already exist; its appcode/router paths can replace existing files after prompts. Forge should define whether a second run is a no-op, a conflict, or an explicit update operation.
+5. Treat a scaffold as a set of file operations with a clear failure policy. Validate the destination and planned outputs before writing; avoid leaving a half-generated project where practical.
+6. Generated route files should not unexpectedly erase manually maintained registrations. Consider generated files that are clearly separated from user-owned route files, or explicit registration code that users own.
+
+**Source files reviewed**
+
+- [Bee `new` command and inline scaffold templates](https://github.com/beego/bee/blob/8cda2268278ea942bd4101f7288c55d07d7ff025/cmd/commands/new/new.go)
+- [Bee generator command dispatch and flags](https://github.com/beego/bee/blob/8cda2268278ea942bd4101f7288c55d07d7ff025/cmd/commands/generate/generate.go)
+- [Controller generator and templates](https://github.com/beego/bee/blob/8cda2268278ea942bd4101f7288c55d07d7ff025/generate/g_controllers.go)
+- [Model generator and templates](https://github.com/beego/bee/blob/8cda2268278ea942bd4101f7288c55d07d7ff025/generate/g_model.go)
+- [Scaffold workflow](https://github.com/beego/bee/blob/8cda2268278ea942bd4101f7288c55d07d7ff025/generate/g_scaffold.go)
+- [View generator](https://github.com/beego/bee/blob/8cda2268278ea942bd4101f7288c55d07d7ff025/generate/g_views.go)
+- [Database appcode generator](https://github.com/beego/bee/blob/8cda2268278ea942bd4101f7288c55d07d7ff025/generate/g_appcode.go)
+- [Router generator](https://github.com/beego/bee/blob/8cda2268278ea942bd4101f7288c55d07d7ff025/generate/gen_routes.go)
+- [Shared file-writing helper](https://github.com/beego/bee/blob/8cda2268278ea942bd4101f7288c55d07d7ff025/utils/utils.go)
+
+
 ## What remains incomplete
 
 - Complete the Buffalo review; Beego router/controller/filter source review is now recorded, while CLI, modules, and broader feature coverage remain.
