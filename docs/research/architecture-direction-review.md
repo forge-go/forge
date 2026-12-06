@@ -191,16 +191,16 @@ A standard `http.Handler` has no error return and owns response writing. Error n
 
 ```mermaid
 flowchart TD
-    Vision["Project vision and target users"] --> Principles["Go-first design principles"]
-    Principles --> Research["Framework and user research"]
-    Research --> Proposal["Proposed ADR-0002"]
-    Proposal --> Review["Review alternatives, risks and verification"]
-    Review -->|Accepted| ADR["Accepted ADR / API contract"]
+    Vision["Project vision<br/>and target users"] --> Principles["Go-first design<br/>principles"]
+    Principles --> Research["Framework and<br/>user research"]
+    Research --> Proposal["Proposed<br/>ADR-0002"]
+    Proposal --> Review["Review alternatives,<br/>risks and verification"]
+    Review -->|Accepted| ADR["Accepted ADR<br/>and API contract"]
     Review -->|Needs evidence| Research
-    ADR --> Architecture["Update architecture overview and diagrams"]
-    Architecture --> Plan["Update roadmap and implementation tickets"]
-    Plan --> Implementation["Implement with tests and reference app"]
-    Implementation --> Evidence["Review operational and user evidence"]
+    ADR --> Architecture["Update architecture<br/>overview and diagrams"]
+    Architecture --> Plan["Update roadmap and<br/>implementation tickets"]
+    Plan --> Implementation["Implement with tests<br/>and reference app"]
+    Implementation --> Evidence["Review operational<br/>and user evidence"]
     Evidence --> Research
 ```
 
