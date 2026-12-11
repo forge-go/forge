@@ -237,13 +237,24 @@ These are design implications, not amendments to ADR-0001. Persistence selection
 
 ## Evidence sources
 
-Official documentation and package references accessed 2026-12-07. Version context must be checked again before implementation decisions.
+Official documentation and package references accessed 2026-12-07; Beego v2.3.10 module, ORM, cache, session, and config source reviewed 2026-12-11. Version context must be checked again before implementation decisions.
 
 | Project / topic | Source |
 |---|---|
 | Buffalo documentation | https://gobuffalo.io/documentation/ |
 | Buffalo directory structure | https://gobuffalo.io/documentation/getting_started/directory-structure/ |
-| Beego official repository and feature overview | https://github.com/beego/beego |\n| Beego v2.3.10 router/controller/filter implementation | https://github.com/beego/beego/blob/v2.3.10/server/web/router.go |\n| Beego v2.3.10 route-tree implementation | https://github.com/beego/beego/blob/v2.3.10/server/web/tree.go |\n| Beego v2.3.10 module manifest | https://github.com/beego/beego/blob/v2.3.10/go.mod |\n| Beego v2.3.10 ORM implementation | https://github.com/beego/beego/blob/v2.3.10/client/orm/orm.go |\n| Beego v2.3.10 cache adapter interface | https://github.com/beego/beego/blob/v2.3.10/client/cache/cache.go |\n| Beego v2.3.10 session interfaces | https://github.com/beego/beego/blob/v2.3.10/server/web/session/session.go |\n| Beego v2.3.10 config adapter interface | https://github.com/beego/beego/blob/v2.3.10/core/config/config.go |\n| Beego ORM v2.3.10 API | https://pkg.go.dev/github.com/beego/beego/v2@v2.3.10/client/orm |\n| Beego v2.3.10 API reference | https://pkg.go.dev/github.com/beego/beego/v2@v2.3.10/server/web |\n| Beego release history | https://github.com/beego/beego/releases |\n| Bee CLI repository and releases | https://github.com/beego/bee; https://github.com/beego/bee/releases |
+| Beego official repository and feature overview | https://github.com/beego/beego |
+| Beego v2.3.10 router/controller/filter implementation | https://github.com/beego/beego/blob/v2.3.10/server/web/router.go |
+| Beego v2.3.10 route-tree implementation | https://github.com/beego/beego/blob/v2.3.10/server/web/tree.go |
+| Beego v2.3.10 module manifest | https://github.com/beego/beego/blob/v2.3.10/go.mod |
+| Beego v2.3.10 ORM implementation | https://github.com/beego/beego/blob/v2.3.10/client/orm/orm.go |
+| Beego v2.3.10 cache adapter interface | https://github.com/beego/beego/blob/v2.3.10/client/cache/cache.go |
+| Beego v2.3.10 session interfaces | https://github.com/beego/beego/blob/v2.3.10/server/web/session/session.go |
+| Beego v2.3.10 config adapter interface | https://github.com/beego/beego/blob/v2.3.10/core/config/config.go |
+| Beego ORM v2.3.10 API | https://pkg.go.dev/github.com/beego/beego/v2@v2.3.10/client/orm |
+| Beego v2.3.10 API reference | https://pkg.go.dev/github.com/beego/beego/v2@v2.3.10/server/web |
+| Beego release history | https://github.com/beego/beego/releases |
+| Bee CLI repository and releases | https://github.com/beego/bee; https://github.com/beego/bee/releases |
 | Beego routing and AutoRouter behavior | https://github.com/beego/beedoc/blob/master/en-US/mvc/controller/router.md |
 | Gin routing | https://gin-gonic.com/en/docs/routing/ |
 | Gin middleware | https://gin-gonic.com/en/docs/middleware/ |
