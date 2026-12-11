@@ -1,7 +1,7 @@
 # Framework Landscape Research
 
 **Status:** In progress — preliminary design findings recorded; full comparison and maintenance review incomplete.  
-**Last reviewed:** 2026-12-07
+**Last reviewed:** 2026-12-11
 
 ## Purpose
 
@@ -12,7 +12,7 @@ Determine what Forge can credibly improve compared with existing Go frameworks a
 | Project | What it helps us examine | Current evidence status |
 |---|---|---|
 | Buffalo | Integrated Rails-like workflow, generators, MVC conventions, persistence and full-stack tooling | Initial feature/structure review; deeper maintenance and trade-off review pending |
-| Beego | Full-stack conventions, MVC, routing modes, modular components and tooling | v2.3.10 router/controller/filter source reviewed; CLI, broader modules, and complete maintenance review pending |
+| Beego | Full-stack conventions, MVC, routing modes, modular components and tooling | v2.3.10 router/controller/filter, CLI, modular capability, and ORM integration source reviewed; route-conflict tests and complete maintenance review pending |
 | Gin | HTTP routing, middleware, context ergonomics, ecosystem and performance claims | Official routing/middleware docs reviewed; full comparison pending |
 | Echo | HTTP handler/context ergonomics, middleware, errors and standard HTTP integration | Context/middleware docs reviewed; full runtime and version review pending |
 | Fiber | Express-inspired API, fasthttp runtime, adapters and compatibility trade-offs | v3 adaptor/runtime docs reviewed; maintenance and benchmark review pending |
@@ -172,9 +172,62 @@ See [ADR-0002: Handler API and application styles](../architecture/adr/0002-hand
 - [Shared file-writing helper](https://github.com/beego/bee/blob/8cda2268278ea942bd4101f7288c55d07d7ff025/utils/utils.go)
 
 
+### Beego: modular capability and persistence integration
+
+**Evidence baseline:** Beego v2.3.10, pinned to the official repository tag and reviewed 2026-12-11. Source inspected includes `go.mod`, `client/orm/orm.go`, `client/cache/cache.go`, `client/cache/file.go`, `server/web/session/session.go`, and `core/config/config.go`. Public package documentation was used to cross-check the ORM API. The observations below describe package boundaries and initialization contracts; they do not assume that each directory is an independently versioned Go module.
+
+**Repository/package organization verified**
+
+- Beego's v2.0 release notes describe a structural split into four areas: `server` (including the web module), `client` (including ORM, cache, and HTTP client modules), `task` (scheduled/recurring tasks), and `core` (including validation, configuration, logging, and admin capabilities). The same release notes describe an `adapter` module to reduce v1-to-v2 migration effort.
+- The v2.3.10 root `go.mod` declares one module path, `github.com/beego/beego/v2`, and a Go 1.24.2 baseline. Therefore, the four areas are repository/package organization inside the Beego v2 module, not four separately versioned modules.
+- The repository's official overview lists capabilities such as ORM, session, logs, config, cache, context, admin, HTTP client, task, and i18n. This is a capability inventory, not evidence that every application imports or initializes every capability.
+
+**ORM setup and ownership verified in source/API**
+
+- ORM database setup is explicit: register a driver/database alias and data source, then construct an ORM instance using the registered alias. The package documentation states that the `default` alias is required for the default ORM constructor.
+- Model registration is a separate step for model-based query APIs. The ORM documentation distinguishes this from raw SQL usage, where model registration is not required.
+- The public API exposes `NewOrm`, `NewOrmUsingDB`, and `NewOrmWithDB`. The last accepts an existing `*sql.DB`, allowing an application to provide a database handle/pool rather than always having ORM create it from a DSN.
+- The ORM uses Go's `database/sql` connection pool. The registration API exposes pool settings such as maximum open and idle connections, and `GetDB` exposes the registered `*sql.DB`.
+- The ORM API has context-aware operations (for example, `BeginWithCtx`, `DoTxWithCtx`, and query/CRUD methods with `WithCtx` suffixes). The transaction API uses a distinct `TxOrmer` value; the transaction helper commits on success and rolls back when the callback returns an error or panics. A transaction-scoped ORM should not be confused with a process-wide reusable ORM object.
+- Beego's ORM is a database-access abstraction with model metadata, query construction, relations, and schema-sync helpers. It is more opinionated than a thin persistence port around `database/sql`; applications adopting it accept its model/query conventions.
+
+**Cache and session extension points verified in source**
+
+- Cache defines a `Cache` interface whose operations accept `context.Context` and return errors where applicable. Implementations are registered by name with `cache.Register`; `cache.NewCache` resolves the named adapter, creates an instance, and calls `StartAndGC` with its configuration. The inspected registration path panics on a nil or duplicate adapter name, while an unknown name is returned as an error by `NewCache`.
+- The file cache implementation shows one concrete backend implementing that interface and parsing backend-specific configuration in `StartAndGC`. This supports the observation that backend selection/configuration is separated from the consumer-facing cache contract.
+- Session defines separate `Store` and `Provider` interfaces. Both expose context-aware methods; providers own session lookup, creation, regeneration, destruction, and garbage collection. Named providers are registered and selected when constructing a `Manager`.
+- Configuration follows a similar adapter pattern: a `Config` interface parses a file or byte data into a `Configer`; named parsers are registered and selected through `NewConfig`.
+- These registries are package-level registration maps. In the inspected code, registration is commonly performed by importing backend packages whose initialization registers the implementation. This is a convenient extension mechanism, but it introduces import/initialization coupling and should not be mistaken for explicit per-application constructor wiring.
+
+**Interpretation for Forge**
+
+1. **Modularity should follow capability boundaries.** Beego's server/client/task/core grouping is a useful example of separating web runtime, client integrations, recurring work, and shared infrastructure. Forge should derive package boundaries from its own dependency direction and MVP scope rather than copy Beego's names or breadth.
+2. **Keep optional integrations optional.** A cache, session store, ORM, scheduler, or HTTP client should not become a mandatory dependency of the smallest Forge application. The default scaffold should not import or initialize capabilities that an application does not use.
+3. **Separate capability contracts from backend implementations.** Beego's cache and session interfaces demonstrate one way to let applications select implementations behind a common contract. Forge should use such interfaces only where a real substitution boundary is valuable; avoid creating a universal abstraction merely because several adapters exist.
+4. **Make registration and initialization ownership explicit.** Beego's named package registries and import-time registration are convenient, but Forge's accepted ADR-0001 favors visible application construction and ownership. If Forge offers adapter registration, document when registration occurs, duplicate-name behavior, configuration validation, and resource cleanup.
+5. **Keep database pool ownership visible.** Beego's `NewOrmWithDB` demonstrates a useful escape hatch for applications that already own a `*sql.DB`. Forge's persistence design should explicitly decide who creates, configures, shares, and closes the pool; it should not hide connections inside controllers.
+6. **Propagate request context through persistence.** Beego's context-aware ORM APIs reinforce that cancellation and deadlines should reach database operations. Forge's application/service contracts should pass standard `context.Context` to persistence boundaries.
+7. **Treat transactions as scoped resources.** Beego's separate transaction ORM type and callback helper illustrate that transaction lifetime must be explicit and bounded. Forge should document commit/rollback behavior, error propagation, and transaction ownership before choosing an API.
+8. **Do not equate ORM integration with database portability.** Beego offers a substantial ORM API and driver support, but adopting it also adopts its model metadata and query conventions. Forge should compare a focused adapter around `database/sql` with a deliberate ORM integration against the reference application's actual requirements.
+
+These are design implications, not amendments to ADR-0001. Persistence selection, adapter contracts, and package boundaries remain open for their scheduled research and ADRs.
+
+**Source files and official references reviewed**
+
+- [Beego v2 release notes: package reorganization and context API changes](https://github.com/beego/beedoc/blob/master/en-US/intro/releases.md)
+- [Beego v2.3.10 module manifest](https://github.com/beego/beego/blob/v2.3.10/go.mod)
+- [Beego v2.3.10 ORM implementation](https://github.com/beego/beego/blob/v2.3.10/client/orm/orm.go)
+- [Beego v2.3.10 cache interface and adapter registry](https://github.com/beego/beego/blob/v2.3.10/client/cache/cache.go)
+- [Beego v2.3.10 file cache implementation](https://github.com/beego/beego/blob/v2.3.10/client/cache/file.go)
+- [Beego v2.3.10 session provider/store contracts](https://github.com/beego/beego/blob/v2.3.10/server/web/session/session.go)
+- [Beego v2.3.10 configuration adapter interface and registry](https://github.com/beego/beego/blob/v2.3.10/core/config/config.go)
+- [Beego ORM v2.3.10 API reference](https://pkg.go.dev/github.com/beego/beego/v2@v2.3.10/client/orm)
+- [Official ORM database registration guide](https://beegodoc.com/en-US/developing/orm/db.html)
+- [Official ORM usage guide](https://github.com/beego/beedoc/blob/master/en-US/mvc/model/orm.md)
+
 ## What remains incomplete
 
-- Complete the Buffalo review; Beego router/controller/filter source review is now recorded, while CLI, modules, and broader feature coverage remain.
+- Complete the Buffalo review; Beego router/controller/filter, Bee CLI, modular capability, and ORM integration source findings are now recorded, while route-conflict test behavior and broader maintenance synthesis remain.
 - Verify exact current versions and release/maintenance signals for every comparator.
 - Review Gin, Echo, and Fiber routing conflict behavior and middleware composition in comparable detail.
 - Inspect standard-handler interoperability and ResponseWriter behavior for the proposed dual-handler design.
@@ -190,7 +243,7 @@ Official documentation and package references accessed 2026-12-07. Version conte
 |---|---|
 | Buffalo documentation | https://gobuffalo.io/documentation/ |
 | Buffalo directory structure | https://gobuffalo.io/documentation/getting_started/directory-structure/ |
-| Beego official repository and feature overview | https://github.com/beego/beego |\n| Beego v2.3.10 router/controller/filter implementation | https://github.com/beego/beego/blob/v2.3.10/server/web/router.go |\n| Beego v2.3.10 route-tree implementation | https://github.com/beego/beego/blob/v2.3.10/server/web/tree.go |\n| Beego v2.3.10 API reference | https://pkg.go.dev/github.com/beego/beego/v2@v2.3.10/server/web |\n| Beego release history | https://github.com/beego/beego/releases |\n| Bee CLI repository and releases | https://github.com/beego/bee; https://github.com/beego/bee/releases |
+| Beego official repository and feature overview | https://github.com/beego/beego |\n| Beego v2.3.10 router/controller/filter implementation | https://github.com/beego/beego/blob/v2.3.10/server/web/router.go |\n| Beego v2.3.10 route-tree implementation | https://github.com/beego/beego/blob/v2.3.10/server/web/tree.go |\n| Beego v2.3.10 module manifest | https://github.com/beego/beego/blob/v2.3.10/go.mod |\n| Beego v2.3.10 ORM implementation | https://github.com/beego/beego/blob/v2.3.10/client/orm/orm.go |\n| Beego v2.3.10 cache adapter interface | https://github.com/beego/beego/blob/v2.3.10/client/cache/cache.go |\n| Beego v2.3.10 session interfaces | https://github.com/beego/beego/blob/v2.3.10/server/web/session/session.go |\n| Beego v2.3.10 config adapter interface | https://github.com/beego/beego/blob/v2.3.10/core/config/config.go |\n| Beego ORM v2.3.10 API | https://pkg.go.dev/github.com/beego/beego/v2@v2.3.10/client/orm |\n| Beego v2.3.10 API reference | https://pkg.go.dev/github.com/beego/beego/v2@v2.3.10/server/web |\n| Beego release history | https://github.com/beego/beego/releases |\n| Bee CLI repository and releases | https://github.com/beego/bee; https://github.com/beego/bee/releases |
 | Beego routing and AutoRouter behavior | https://github.com/beego/beedoc/blob/master/en-US/mvc/controller/router.md |
 | Gin routing | https://gin-gonic.com/en/docs/routing/ |
 | Gin middleware | https://gin-gonic.com/en/docs/middleware/ |
@@ -204,7 +257,7 @@ Official documentation and package references accessed 2026-12-07. Version conte
 ## Research tasks
 
 - Complete Buffalo feature and architecture review.
-- Complete Beego conventions, routing, and modularity review.
+- Complete Beego route-conflict test review and maintenance/release-health synthesis; source review of routing, CLI, modular capability, and ORM integration is recorded.
 - Compare Gin, Echo, Fiber, and `net/http` for routing/middleware ergonomics and compatibility.
 - Inspect release activity and maintenance health using repositories and release history.
 - Gather feedback from potential users before expanding scope.
