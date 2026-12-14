@@ -1,7 +1,7 @@
 # Framework Landscape Research
 
 **Status:** In progress — preliminary design findings recorded; full comparison and maintenance review incomplete.  
-**Last reviewed:** 2026-12-11
+**Last reviewed:** 2026-12-14
 
 ## Purpose
 
@@ -11,7 +11,7 @@ Determine what Forge can credibly improve compared with existing Go frameworks a
 
 | Project | What it helps us examine | Current evidence status |
 |---|---|---|
-| Buffalo | Integrated Rails-like workflow, generators, MVC conventions, persistence and full-stack tooling | v1.1.4 core source and official workflow docs reviewed; release/CLI maintenance snapshot recorded; generator source audit and user validation pending |
+| Buffalo | Integrated Rails-like workflow, generators, MVC conventions, persistence and full-stack tooling | v1.1.4 core source and official workflow docs reviewed; archived CLI source audit recorded; maintenance caveat and generator write-semantics limits documented; user validation pending |
 | Beego | Full-stack conventions, MVC, routing modes, modular components and tooling | v2.3.10 router/controller/filter, CLI, modular capability, ORM integration, and route-conflict behavior reviewed; maintenance snapshot reviewed 2026-12-14 |
 | Gin | HTTP routing, middleware, context ergonomics, ecosystem and performance claims | Official routing/middleware docs reviewed; full comparison pending |
 | Echo | HTTP handler/context ergonomics, middleware, errors and standard HTTP integration | Context/middleware docs reviewed; full runtime and version review pending |
@@ -227,7 +227,8 @@ These are design implications, not amendments to ADR-0001. Persistence selection
 
 ## What remains incomplete
 
-- Complete the Buffalo review; Beego router/controller/filter, Bee CLI, modular capability, ORM integration, and route-conflict findings are now recorded; the Beego/Bee maintenance snapshot is now recorded; cross-framework maintenance review remains.
+- Buffalo core and CLI generator source reviews are recorded. Remaining Buffalo limitation: the default Genny wet-runner writer/collision and atomicity behavior was not fully verified; do not claim universal collision safety. Both Buffalo CLI repositories reviewed are archived.
+- Beego router/controller/filter, Bee CLI, modular capability, ORM integration, route-conflict findings, and Beego/Bee maintenance snapshot are recorded; cross-framework maintenance review remains.
 - Verify exact current versions and release/maintenance signals for every comparator.
 - Review Gin, Echo, and Fiber routing conflict behavior and middleware composition in comparable detail.
 - Inspect standard-handler interoperability and ResponseWriter behavior for the proposed dual-handler design.
@@ -237,7 +238,7 @@ These are design implications, not amendments to ADR-0001. Persistence selection
 
 ## Evidence sources
 
-Official documentation and package references accessed 2026-12-07; Beego v2.3.10 module, ORM, cache, session, and config source reviewed 2026-12-11. Version context must be checked again before implementation decisions.
+Official documentation and package references accessed 2026-12-07; Beego v2.3.10 module, ORM, cache, session, and config source reviewed 2026-12-11; Buffalo v1.1.4 core and archived CLI source reviewed 2026-12-14. Version context must be checked again before implementation decisions.
 
 | Project / topic | Source |
 |---|---|
@@ -267,7 +268,7 @@ Official documentation and package references accessed 2026-12-07; Beego v2.3.10
 
 ## Research tasks
 
-- Complete Buffalo feature and architecture review.
+- Complete any remaining Buffalo generator writer verification if needed; otherwise retain the documented limitation and proceed to Gin.
 - Complete cross-framework maintenance/release-health synthesis; Beego and Bee point-in-time maintenance snapshots plus source reviews are recorded.
 - Compare Gin, Echo, Fiber, and `net/http` for routing/middleware ergonomics and compatibility.
 - Inspect release activity and maintenance health using repositories and release history.
@@ -276,3 +277,10 @@ Official documentation and package references accessed 2026-12-07; Beego v2.3.10
 ## Decision gate
 
 Do not finalize public positioning or claim a unique market gap until the comparator matrix, maintenance review, and user validation are complete. Research findings inform ADRs; they do not silently override accepted decisions.
+
+
+### Buffalo CLI generator findings (source review, 2026-12-14)
+
+The Buffalo CLI source review is now recorded in [buffalo-analysis.md](buffalo-analysis.md). The CLI repository `gobuffalo/cli` is archived. Source verifies that `buffalo new --force` removes the entire target application directory with `os.RemoveAll` (except in dry-run mode); project templates are embedded and composed from modular Genny generators. Action generation supports dry-run and optional templates, creates action/test files, and edits existing `actions/app.go` route registrations with duplicate-string checks. Destroy operations prompt by category unless `--yes` is used and perform sequential deletion. The default Genny wet-runner's complete collision/atomic-write behavior was not verified, so no universal overwrite-safety claim is made.
+
+**Forge implications (research recommendations only):** create-only defaults, explicit destructive scope, dry-run previews, deterministic generated-file ownership/merge rules, deletion previews, and defined partial-failure behavior. These do not change ADR-0001 or accept ADR-0002.
