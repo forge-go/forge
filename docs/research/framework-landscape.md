@@ -12,7 +12,7 @@ Determine what Forge can credibly improve compared with existing Go frameworks a
 | Project | What it helps us examine | Current evidence status |
 |---|---|---|
 | Buffalo | Integrated Rails-like workflow, generators, MVC conventions, persistence and full-stack tooling | Initial feature/structure review; deeper maintenance and trade-off review pending |
-| Beego | Full-stack conventions, MVC, routing modes, modular components and tooling | v2.3.10 router/controller/filter, CLI, modular capability, ORM integration, and route-conflict behavior reviewed; complete maintenance review pending |
+| Beego | Full-stack conventions, MVC, routing modes, modular components and tooling | v2.3.10 router/controller/filter, CLI, modular capability, ORM integration, and route-conflict behavior reviewed; maintenance snapshot reviewed 2026-12-14 |
 | Gin | HTTP routing, middleware, context ergonomics, ecosystem and performance claims | Official routing/middleware docs reviewed; full comparison pending |
 | Echo | HTTP handler/context ergonomics, middleware, errors and standard HTTP integration | Context/middleware docs reviewed; full runtime and version review pending |
 | Fiber | Express-inspired API, fasthttp runtime, adapters and compatibility trade-offs | v3 adaptor/runtime docs reviewed; maintenance and benchmark review pending |
@@ -227,7 +227,7 @@ These are design implications, not amendments to ADR-0001. Persistence selection
 
 ## What remains incomplete
 
-- Complete the Buffalo review; Beego router/controller/filter, Bee CLI, modular capability, ORM integration, and route-conflict findings are now recorded; broader maintenance synthesis remains.
+- Complete the Buffalo review; Beego router/controller/filter, Bee CLI, modular capability, ORM integration, and route-conflict findings are now recorded; the Beego/Bee maintenance snapshot is now recorded; cross-framework maintenance review remains.
 - Verify exact current versions and release/maintenance signals for every comparator.
 - Review Gin, Echo, and Fiber routing conflict behavior and middleware composition in comparable detail.
 - Inspect standard-handler interoperability and ResponseWriter behavior for the proposed dual-handler design.
@@ -268,7 +268,7 @@ Official documentation and package references accessed 2026-12-07; Beego v2.3.10
 ## Research tasks
 
 - Complete Buffalo feature and architecture review.
-- Complete Beego maintenance/release-health synthesis; source review of routing, route conflicts, CLI, modular capability, and ORM integration is recorded.
+- Complete cross-framework maintenance/release-health synthesis; Beego and Bee point-in-time maintenance snapshots plus source reviews are recorded.
 - Compare Gin, Echo, Fiber, and `net/http` for routing/middleware ergonomics and compatibility.
 - Inspect release activity and maintenance health using repositories and release history.
 - Gather feedback from potential users before expanding scope.
