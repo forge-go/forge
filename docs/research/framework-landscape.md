@@ -13,7 +13,7 @@ Determine what Forge can credibly improve compared with existing Go frameworks a
 |---|---|---|
 | Buffalo | Integrated Rails-like workflow, generators, MVC conventions, persistence and full-stack tooling | v1.1.4 core source and official workflow docs reviewed; archived CLI source audit recorded; maintenance caveat and generator write-semantics limits documented; user validation pending |
 | Beego | Full-stack conventions, MVC, routing modes, modular components and tooling | v2.3.10 router/controller/filter, CLI, modular capability, ORM integration, and route-conflict behavior reviewed; maintenance snapshot reviewed 2026-12-14 |
-| Gin | HTTP routing, middleware, context ergonomics, ecosystem and performance claims | Official routing/middleware docs reviewed; full comparison pending |
+| Gin | HTTP routing, middleware, context ergonomics, ecosystem and performance claims | v1.12.0 router/context/error source and route tests reviewed; release/maintenance snapshot reviewed 2026-12-14 |
 | Echo | HTTP handler/context ergonomics, middleware, errors and standard HTTP integration | Context/middleware docs reviewed; full runtime and version review pending |
 | Fiber | Express-inspired API, fasthttp runtime, adapters and compatibility trade-offs | v3 adaptor/runtime docs reviewed; maintenance and benchmark review pending |
 | Go standard library | `net/http`, request lifecycle, handlers, context, testing and server ownership | Official package documentation reviewed; design implications still being consolidated |
@@ -230,15 +230,15 @@ These are design implications, not amendments to ADR-0001. Persistence selection
 - Buffalo core and CLI generator source reviews are recorded. Remaining Buffalo limitation: the default Genny wet-runner writer/collision and atomicity behavior was not fully verified; do not claim universal collision safety. Both Buffalo CLI repositories reviewed are archived.
 - Beego router/controller/filter, Bee CLI, modular capability, ORM integration, route-conflict findings, and Beego/Bee maintenance snapshot are recorded; cross-framework maintenance review remains.
 - Verify exact current versions and release/maintenance signals for every comparator.
-- Review Gin, Echo, and Fiber routing conflict behavior and middleware composition in comparable detail.
+- Gin v1.12.0 route/middleware/context/error source review is recorded in [gin-analysis.md](gin-analysis.md); Echo and Fiber source-level reviews remain.
 - Inspect standard-handler interoperability and ResponseWriter behavior for the proposed dual-handler design.
-- Compare validation, error handling, testing, persistence, CLI, and project-generation workflows.
+- Compare validation, error handling, testing, persistence, CLI, and project-generation workflows across the remaining comparators.
 - Gather developer feedback; documentation comparison alone cannot establish an unmet market need.
 - Update or reject Forge differentiation hypotheses using the full evidence set.
 
 ## Evidence sources
 
-Official documentation and package references accessed 2026-12-07; Beego v2.3.10 module, ORM, cache, session, and config source reviewed 2026-12-11; Buffalo v1.1.4 core and archived CLI source reviewed 2026-12-14. Version context must be checked again before implementation decisions.
+Official documentation and package references accessed 2026-12-07; Beego v2.3.10 module, ORM, cache, session, and config source reviewed 2026-12-11; Buffalo v1.1.4 core and archived CLI source reviewed 2026-12-14; Gin v1.12.0 source reviewed 2026-12-14. Version context must be checked again before implementation decisions.
 
 | Project / topic | Source |
 |---|---|
@@ -284,3 +284,10 @@ Do not finalize public positioning or claim a unique market gap until the compar
 The Buffalo CLI source review is now recorded in [buffalo-analysis.md](buffalo-analysis.md). The CLI repository `gobuffalo/cli` is archived. Source verifies that `buffalo new --force` removes the entire target application directory with `os.RemoveAll` (except in dry-run mode); project templates are embedded and composed from modular Genny generators. Action generation supports dry-run and optional templates, creates action/test files, and edits existing `actions/app.go` route registrations with duplicate-string checks. Destroy operations prompt by category unless `--yes` is used and perform sequential deletion. The default Genny wet-runner's complete collision/atomic-write behavior was not verified, so no universal overwrite-safety claim is made.
 
 **Forge implications (research recommendations only):** create-only defaults, explicit destructive scope, dry-run previews, deterministic generated-file ownership/merge rules, deletion previews, and defined partial-failure behavior. These do not change ADR-0001 or accept ADR-0002.
+
+
+### Gin v1.12.0 source review (2026-12-14)
+
+The detailed source review is recorded in [gin-analysis.md](gin-analysis.md). Verified characteristics include explicit method/path routes, route groups with inherited middleware, separate method radix trees, registration-time panic on duplicate method/path and incompatible wildcard structures, inspectable route metadata, a native `func(*gin.Context)` handler chain, `Next`/`Abort` control flow, `http.Handler` interoperability, pooled request contexts, standard request-context delegation, and context-local error accumulation rather than returned handler errors. The release page identifies v1.12.0 (2026-02-28) as latest at review time; its changelog shows active feature, fix, security/dependency and CI work. The v1.12.0 module declares Go 1.25.0.
+
+**Forge implications (research recommendations only):** route conflict checks and inspectable routes, explicit middleware semantics, standard `context.Context` at service boundaries, request-context lifetime discipline, and a deliberate error boundary. No ADR changed.
