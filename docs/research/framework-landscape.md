@@ -11,7 +11,7 @@ Determine what Forge can credibly improve compared with existing Go frameworks a
 
 | Project | What it helps us examine | Current evidence status |
 |---|---|---|
-| Buffalo | Integrated Rails-like workflow, generators, MVC conventions, persistence and full-stack tooling | Initial feature/structure review; deeper maintenance and trade-off review pending |
+| Buffalo | Integrated Rails-like workflow, generators, MVC conventions, persistence and full-stack tooling | v1.1.4 core source and official workflow docs reviewed; release/CLI maintenance snapshot recorded; generator source audit and user validation pending |
 | Beego | Full-stack conventions, MVC, routing modes, modular components and tooling | v2.3.10 router/controller/filter, CLI, modular capability, ORM integration, and route-conflict behavior reviewed; maintenance snapshot reviewed 2026-12-14 |
 | Gin | HTTP routing, middleware, context ergonomics, ecosystem and performance claims | Official routing/middleware docs reviewed; full comparison pending |
 | Echo | HTTP handler/context ergonomics, middleware, errors and standard HTTP integration | Context/middleware docs reviewed; full runtime and version review pending |
