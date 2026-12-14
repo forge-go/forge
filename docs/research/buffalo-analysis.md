@@ -195,3 +195,58 @@ Verified in the v1.1.4 `go.mod` and official Buffalo documentation:
 - [Official action controller and generator guide](https://gobuffalo.io/documentation/request_handling/actions/)
 - [Official directory structure guide](https://gobuffalo.io/documentation/getting_started/directory-structure/)
 - [Official Buffalo ecosystem overview](https://gobuffalo.io/docs/overview/)
+
+
+## 12. Buffalo CLI generator source audit
+
+**Evidence baseline:** archived repository `gobuffalo/cli`, default branch `main`, source inspected 2026-12-14. The repository README identifies this as the Buffalo CLI and documents installation with `go install github.com/gobuffalo/cli/cmd/buffalo@latest`. GitHub marks the repository archived (read-only) since 2024-03-27. This is historical source evidence, not evidence of a currently maintained CLI.
+
+### Project generation
+
+Verified in `internal/cmd/new/cmd.go`, `internal/cmd/new/options.go`, and `internal/cmd/new/new.go`:
+
+- `buffalo new` exposes `--api`, `--force`, `--dry-run`, `--skip-pop`, `--skip-webpack`, `--skip-yarn`, `--skip-docker`, database type, CI provider, VCS, module, and config options.
+- The application name/root/module are normalized and validated. The generator builds either an API project or a web project, with optional Webpack or standard asset generators.
+- Project files are composed from modular Genny generators. Web templates are embedded in the CLI binary using Go's `embed.FS`; the core generator composes optional Docker, Pop, CI, refresh, plugin-install and VCS generators.
+- `--force` calls `os.RemoveAll(app.Root)` before running the generator when not in dry-run mode. The inspected path does not ask for confirmation. This is a destructive whole-target-directory replacement, not a per-file merge policy.
+- `--dry-run` selects Genny's dry runner. The force deletion is explicitly skipped when dry-run is active.
+- The new-project pipeline also schedules `go mod tidy` and `go mod download`, then VCS setup last when configured.
+
+### Action generation and destroy
+
+Verified in `internal/cmd/generate/action.go`, `internal/genny/actions/actions.go`, `internal/genny/actions/options.go`, and `internal/cmd/destroy/*.go`:
+
+- `generate action` accepts a resource/action name and one or more action names, with `--dry-run`, `--verbose`, `--skip-template`, and HTTP method options.
+- The action generator builds action source, tests, updates `actions/app.go` route registration, and optionally creates templates. The route update reads the existing app file, avoids adding an exact registration string already present, and inserts missing registrations into a recognized initialization block. It includes a compatibility fallback for an older app layout.
+- Generator tests include clean and existing-project fixtures, including an existing-app scenario. This is evidence of intentional merge/update behavior for the generated route-registration file; it is not proof that every generated file collision is handled safely.
+- The destroy command has separate action/resource operations. Resource destruction prompts independently before removing templates, actions, locales, model files, and matching migration files; `--yes` bypasses those prompts. The resource path uses `os.RemoveAll` for its template directory and removes matching migration/localization files by pattern.
+- The inspected destroy code does not provide transactional rollback. It performs sequential deletions and updates, so an error partway through can leave a partially removed component.
+
+### Generator write semantics: verified limits
+
+The CLI delegates file planning/execution to Genny. In the inspected Genny implementation, the virtual disk stores files by path in a map, and `Find` loads an existing physical file when it is not already in the virtual disk. The action generator uses this to modify the existing `actions/app.go`. However, the default wet-runner file-writing implementation and all collision/permission/atomicity behavior were not fully verified in this audit. Therefore we do **not** claim a universal overwrite, preserve, or atomic-write guarantee for Buffalo generators.
+
+### Findings and Forge implications (not decisions)
+
+1. **Dry-run is a useful first-class generator mode.** Forge should plan output before writing and provide a preview that does not mutate the filesystem.
+2. **A force flag must state its blast radius.** Buffalo's new-project `--force` removes the entire target root. Forge should prefer create-only defaults and require an explicit, clearly scoped destructive option for replacement.
+3. **Generate commands may need to edit an existing owned file.** Buffalo action generation updates route registration while checking for an existing exact registration. Forge should define ownership boundaries between generated and user-maintained files and make merge behavior deterministic and testable.
+4. **Destroy is a separate destructive workflow.** Per-category confirmation and a non-interactive yes flag are visible in Buffalo, but sequential deletion can still be partial. Forge should preview deletions, enumerate exact paths, and define failure/rollback behavior.
+5. **Do not overclaim collision safety.** We have evidence for action route-file merge behavior and a virtual file model, but not a complete guarantee for all file writes. Keep the generic collision policy open until the writer path is verified.
+6. **Maintenance caveat:** both `gobuffalo/cli` and the older `gobuffalo/buffalo-cli` repositories are archived. The inspected CLI source should inform historical design comparison, not be treated as a maintained reference implementation.
+
+### Source references
+
+- [Buffalo CLI repository (archived)](https://github.com/gobuffalo/cli)
+- [Project creation command and flags](https://github.com/gobuffalo/cli/blob/main/internal/cmd/new/cmd.go)
+- [Project creation execution](https://github.com/gobuffalo/cli/blob/main/internal/cmd/new/new.go)
+- [Project creation option parsing](https://github.com/gobuffalo/cli/blob/main/internal/cmd/new/options.go)
+- [Core project generator composition](https://github.com/gobuffalo/cli/blob/main/internal/genny/newapp/core/core.go)
+- [Web scaffold generator](https://github.com/gobuffalo/cli/blob/main/internal/genny/newapp/web/web.go)
+- [Action generation command](https://github.com/gobuffalo/cli/blob/main/internal/cmd/generate/action.go)
+- [Action generator and route-file update](https://github.com/gobuffalo/cli/blob/main/internal/genny/actions/actions.go)
+- [Action generator tests, including existing-project fixture](https://github.com/gobuffalo/cli/blob/main/internal/genny/actions/actions_test.go)
+- [Destroy command and resource deletion behavior](https://github.com/gobuffalo/cli/blob/main/internal/cmd/destroy/resource.go)
+- [Genny virtual disk and file lookup](https://github.com/gobuffalo/genny/blob/main/disk.go)
+- [Genny runner file handling](https://github.com/gobuffalo/genny/blob/main/runner.go)
+- [Genny generator concepts](https://github.com/gobuffalo/genny)
