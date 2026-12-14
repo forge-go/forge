@@ -107,3 +107,91 @@ The current documentation navigation links to routing, action controllers, proje
 Buffalo demonstrates the value of an integrated, convention-led Go application workflow. For Forge, the strongest transferable ideas are predictable project structure, useful generators, controller ergonomics, and a coherent request/error experience.
 
 Forge's proposed distinction is narrower: an API-first scaffold, optional MVC, functional and standard HTTP handler interoperability, explicit application-owned dependency wiring, and a standard-library HTTP foundation. This remains a hypothesis until the complete comparator and user-validation work is finished.
+
+## 11. Source-level review: Buffalo core v1.1.4
+
+**Evidence baseline:** official `gobuffalo/buffalo` tag `v1.1.4`, reviewed 2026-12-14. This review pins source behavior to that tag rather than assuming all Buffalo versions share identical internals. Relevant files include `app.go`, `handler.go`, `context.go`, `middleware.go`, `route_mappings.go`, and `go.mod`.
+
+### Application construction and composition
+
+Verified in `app.go`:
+
+- `buffalo.New(Options)` calls `LoadPlugins()` and loads environment variables before applying option defaults.
+- It constructs an application object with a Gorilla mux router, route list, default 404/500 error handlers, and a default middleware stack.
+- Default middleware includes request logging, default error middleware, and panic handling.
+- The app exposes `Muxer()` to access the underlying `*mux.Router` for advanced configuration.
+- Application construction is centralized in the framework's `New` function, but the source shown does not provide a general constructor-injection container. Application-specific dependencies are typically assembled in the generated app code and captured by action closures or attached through application composition.
+
+**Interpretation:** Buffalo gives applications a substantial set of defaults at construction time while preserving an escape hatch to the underlying router. Its plugin loading and environment loading are implicit startup side effects that Forge should consciously choose whether to adopt.
+
+### Handler and request context contract
+
+Verified in `handler.go` and `context.go`:
+
+- Native actions use the named function type `Handler func(Context) error`.
+- `Context` is an interface embedding standard `context.Context`. It additionally exposes request and response writer access, session/cookie helpers, route/form parameters, logging, binding, rendering, error responses, redirects, data, flash, and file access.
+- Context creation is request-scoped: `App.newContext` derives from `req.Context()`, carries the request and response writer, parses route/query/form values, obtains a session, and builds request data.
+- This is a broad framework context interface, not merely a thin wrapper around `context.Context`.
+
+**Interpretation:** the returned-error handler pattern and standard context propagation are directly relevant to Forge's proposed handler design. The broad helper surface also illustrates the risk of allowing the framework context to become the application's universal dependency.
+
+### Routing and controller conventions
+
+Verified in `route_mappings.go`:
+
+- Buffalo offers explicit method-specific registration methods (`GET`, `POST`, `PUT`, `DELETE`, `HEAD`, `OPTIONS`, `PATCH`) and `ANY`.
+- Route registration creates a Gorilla mux route, applies the HTTP method, names the route, and appends a `RouteInfo` entry to the app's route list.
+- The implementation deliberately retains route registration order in the exposed route list so developers can inspect evaluation order and diagnose priority issues.
+- `Mount` adapts a standard `http.Handler` into Buffalo routing, and the application exposes the underlying mux router.
+- Resource registration accepts a resource value and uses reflection to inspect its type/name and optional `New`/`Edit` methods. It registers conventional REST mappings for list/create/show/update/destroy and optional new/edit actions.
+- The source comments document Gorilla mux route matching and first-match behavior for virtual hosts. The inspected Buffalo route-registration path does not add its own general duplicate/overlap conflict detector; do not infer a stricter conflict policy from the wrapper.
+
+**Interpretation:** Buffalo combines explicit route declarations with higher-level REST resource conventions. It supports standard HTTP handler mounting, but its native action contract remains Buffalo-specific. Route order is important enough that the project preserves it for inspection.
+
+### Middleware composition
+
+Verified in `middleware.go`:
+
+- Middleware has the signature `MiddlewareFunc func(Handler) Handler`, wrapping the native action handler.
+- `App.Use` appends middleware to the application's middleware stack. Groups clone the stack, so group-level changes can be isolated from the parent.
+- The stack supports `Clear`, `Remove`, `Replace`, and per-handler `Skip` operations.
+- During handler construction, middleware is traversed in reverse registration order and wrapped around the handler, producing conventional nested middleware behavior.
+- A framework assertion middleware checks that a successful handler has written a status; if not, it writes HTTP 200 and logs a warning.
+- Middleware identity/skip matching uses reflection-derived function names/pointers. This is internal stack bookkeeping, not route discovery.
+
+**Interpretation:** Buffalo offers a rich, configurable middleware experience, including grouping and per-handler skipping. Forge's MVP can begin with a smaller explicit middleware contract and add skip/replace conveniences only when their semantics are well tested.
+
+### Dependencies and persistence integration
+
+Verified in the v1.1.4 `go.mod` and official Buffalo documentation:
+
+- Buffalo core depends directly on Gorilla mux, Gorilla handlers, Gorilla sessions, Plush v5, and a set of Buffalo ecosystem packages. The module declares Go 1.25.0.
+- The official Buffalo overview describes Buffalo as curated libraries that fit together. It identifies Gorilla mux as the router, Pop as the default ORM, Plush as the template engine, and Webpack as the default frontend asset bundler.
+- Project-generation documentation describes a new project as a working scaffold with default configuration, Pop/Soda PostgreSQL support, Go dependencies, frontend dependencies and Webpack, plus an initial Git repository.
+- The directory structure documentation shows actions, cmd/app, config, models, database configuration, templates, public/assets, and optional task/localization directories. It explicitly says optional areas can be removed when unused.
+- Action generation documentation describes generated action source, tests, optional Plush templates, and route registrations written into `actions/app.go`; it supports a dry-run flag and destroying generated actions.
+
+**Interpretation:** Buffalo's value is the curated application ecosystem and generator-driven workflow, not merely the router or action signature. The default experience is more full-stack and dependency-rich than Forge's API-first MVP. Pop/Soda and frontend assets are ecosystem choices rather than unavoidable requirements for every Buffalo app.
+
+### Forge implications (research recommendations, not decisions)
+
+1. Retain the proposed native returned-error handler as a candidate, while keeping standard `http.Handler` interoperability explicit and tested.
+2. Keep standard `context.Context` propagation; avoid turning a broad Forge context into a service/repository dependency.
+3. Start with explicit route registration and inspectable route order. Decide and test duplicate/overlap behavior rather than inheriting router behavior accidentally.
+4. Treat resource/MVC generation as optional convenience layered on explicit routes, not the only application style.
+5. Prefer explicit constructors and application composition over hidden plugin/environment side effects. If plugin registration exists, make it opt-in and visible.
+6. Keep persistence, templates, sessions, tasks, and frontend tooling optional. Compare Pop/ORM adoption against a small `database/sql` adapter using Forge's reference application before deciding.
+7. Make generated files inspectable and protect user-authored files. Buffalo docs establish that generators create routes, actions, tests, and templates; the detailed overwrite/rollback policy needs a separate CLI-source audit before drawing a safety conclusion.
+
+### Source references
+
+- [Buffalo v1.1.4 app construction](https://github.com/gobuffalo/buffalo/blob/v1.1.4/app.go)
+- [Buffalo v1.1.4 handler contract](https://github.com/gobuffalo/buffalo/blob/v1.1.4/handler.go)
+- [Buffalo v1.1.4 context contract and request context creation](https://github.com/gobuffalo/buffalo/blob/v1.1.4/context.go)
+- [Buffalo v1.1.4 middleware stack](https://github.com/gobuffalo/buffalo/blob/v1.1.4/middleware.go)
+- [Buffalo v1.1.4 route registration, groups, resources, and HTTP handler mounting](https://github.com/gobuffalo/buffalo/blob/v1.1.4/route_mappings.go)
+- [Buffalo v1.1.4 module manifest](https://github.com/gobuffalo/buffalo/blob/v1.1.4/go.mod)
+- [Official project generation guide](https://gobuffalo.io/documentation/getting_started/new-project/)
+- [Official action controller and generator guide](https://gobuffalo.io/documentation/request_handling/actions/)
+- [Official directory structure guide](https://gobuffalo.io/documentation/getting_started/directory-structure/)
+- [Official Buffalo ecosystem overview](https://gobuffalo.io/docs/overview/)
